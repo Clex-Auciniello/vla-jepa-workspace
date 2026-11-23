@@ -1,0 +1,50 @@
+# VLA-JEPA Esperimento 1 — Joint Continued Training su Mixture.
+# Parametri di LR preliminari: confrontare con i training E1-E4/AH.
+dataset_root: /mnt/beegfs/a.cuciniello9/datasets/mixture_training
+pretrained_path: /mnt/beegfs/a.cuciniello9/vla-jepa/vla-jepa-workspace/checkpoints/base
+output_root: /mnt/beegfs/a.cuciniello9/vla-jepa/vla-jepa-workspace/checkpoints/joint_training
+
+# Identico su OGNI GPU. Solo lo shuffle cambia a ogni epoca con seed + epoch.
+seed: 1000
+window_size: 8
+stride: 5
+action_horizon: 7
+
+# 4 GPU × 4 = 16 finestre robot joint + 16 WM-only per optimizer step.
+# Una backward per stream; un solo optimizer.step() dopo 32 finestre.
+batch_size_per_gpu: 4
+joint_microbatches_per_step: 1
+wm_microbatches_per_step: 1
+joint_stream_weight: 1.0
+wm_only_stream_weight: 1.0
+
+# Epoche REALI, full coverage, non virtuali. Nessun limite sulle epoche:
+# il sampler esaurisce tutti gli indici di ENTRAMBI gli stream prima di
+# iniziare l'epoca successiva. Lo stream minore viene riciclato solo
+# dopo averlo esaurito e con un nuovo shuffle.
+# NON si configura source_sampling o steps_per_epoch.
+
+# Ogni job Slurm ha un limite di 7 ore (420 minuti).
+# Stop del programma a 410 minuti dall'avvio Python, poi checkpoint finale.
+max_runtime_minutes: 410
+
+# Due soli slot checkpoint: A e B. Si sovrascrive sempre il piu' vecchio.
+# Salvare anche alla fine di OGNI epoca e all'arresto temporale.
+checkpoint_every_steps: 500
+validate_every_epochs: 5
+
+# Learning rate preliminari, separati per modulo.
+qwen_learning_rate: 0.00001
+predictor_learning_rate: 0.0001
+action_head_learning_rate: 0.0001
+weight_decay: 0.0000000001
+
+# Lo scheduler segue gli optimizer step, senza limitare la durata del training.
+lr_schedule: warmup_cosine
+lr_decay_steps: 10000
+warmup_steps: 500
+min_lr_factor: 0.025
+grad_clip_norm: 10.0
+repeated_diffusion_steps: 8
+
+log_every_steps: 20

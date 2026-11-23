@@ -1,0 +1,33 @@
+# Stage 2, WM-only -> frozen Qwen + trainable BF16 embodiment token + trainable DiT.
+# The source is a WM-only SLOT (contains pretrained_model/). After the first save,
+# resume reads action_head_embedding/checkpoint_A|B and never rereads this slot.
+pretrained_path: /mnt/beegfs/a.cuciniello9/vla-jepa/vla-jepa-workspace/checkpoints/wm_mixture_training/wm_only/checkpoint_B
+output_root: /mnt/beegfs/a.cuciniello9/vla-jepa/vla-jepa-workspace/checkpoints/action_head_embedding
+
+# Reuse the E1-E4 PKL dataset and 1 TFRecord + 1 scripted validation episode/task.
+dataset_root: /mnt/beegfs/a.cuciniello9/datasets/robotic/vla_jepa_offline_merged
+split_manifest: /mnt/beegfs/a.cuciniello9/vla-jepa/vla-jepa-workspace/checkpoints/action_head/shared_split_1plus1.json
+seed: 1000
+val_tfrecord: 1
+val_scripted: 1
+
+# Exactly as the original action-head experiment: 4 GPUs, balanced 12-task rows.
+batch_size: 3
+grad_accum: 2
+epochs: 30
+repeated_diffusion_steps: 8
+
+# Different learning rate groups: DiT remains E1-E4; a BF16 token can require
+# larger effective updates to overcome rounding. Tune from smoke observations.
+learning_rate: 0.0001
+min_learning_rate: 0.000001
+embedding_learning_rate: 0.001
+embedding_min_learning_rate: 0.00001
+weight_decay: 1.0e-8
+warmup_steps: 500
+grad_clip_norm: 1.0
+log_every: 20
+
+# Frozen Qwen's backward is needed to reach the token; checkpointing reduces
+# memory. This activates Transformers checkpointing during training only.
+qwen_gradient_checkpointing: true

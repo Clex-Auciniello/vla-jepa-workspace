@@ -1,0 +1,32 @@
+# Stage 2: FROZEN mixture-trained WM + ONE BF16 embodiment token + original trainable DiT.
+# Note: the source slot A/B may rotate as WM-only pretraining resumes: use a stable snapshot.
+pretrained_path: /mnt/beegfs/a.cuciniello9/vla-jepa/vla-jepa-workspace/checkpoints/wm_mixture_training/wm_only/checkpoint_A
+output_root: /mnt/beegfs/a.cuciniello9/vla-jepa/vla-jepa-workspace/checkpoints/action_head_wm_conditioned
+
+# ONLY real robot merged dataset; same split+sampler+stats as E1-E4/emb baseline.
+dataset_root: /mnt/beegfs/a.cuciniello9/datasets/robotic/vla_jepa_offline_merged
+split_manifest: /mnt/beegfs/a.cuciniello9/vla-jepa/vla-jepa-workspace/checkpoints/action_head/shared_split_1plus1.json
+seed: 1000
+val_tfrecord: 1
+val_scripted: 1
+
+batch_size: 3                 # per GPU; 4 GPUs x 3 = one per each of 12 train tasks
+# Each optimizer step consumes TWO balanced 12-task rows.
+grad_accum: 2
+epochs: 30                    # REAL, full robot-frame epochs; no virtual epochs
+repeated_diffusion_steps: 8  # original DiT flow matching
+
+# Identical to the preceding action_head_embedding experiment.
+learning_rate: 0.0001
+min_learning_rate: 0.000001
+embedding_learning_rate: 0.001
+embedding_min_learning_rate: 0.00001
+weight_decay: 1.0e-8
+warmup_steps: 500
+grad_clip_norm: 1.0
+log_every: 20
+qwen_gradient_checkpointing: true
+
+# Safe mid-REAL-epoch checkpointing and SLURM time boundary; not virtual epochs.
+checkpoint_every_steps: 500
+max_runtime_minutes: 410
